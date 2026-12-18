@@ -1,0 +1,15 @@
+check,value
+rows,2450
+exact_duplicate_rows,30
+key_duplicate_rows_after_exact,20
+missing_tenure_months,90
+missing_monthly_charges_inr,60
+missing_support_calls_30d,25
+missing_plan_id,5
+contract_distinct_raw,13
+city_distinct_raw,32
+tenure_out_of_range,6
+monthly_charges_not_positive,8
+billing_total_mismatch,90
+unparseable_signup_date,18
+unknown_plan_id,7
