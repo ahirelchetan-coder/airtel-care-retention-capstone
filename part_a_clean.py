@@ -4,6 +4,9 @@ import re
 import numpy as np
 import pandas as pd
 
+from mock_api import MockTicketAPI
+from part_a_ingest import fetch_all
+
 MISSING_TOKENS = {"", "na", "null", "none", "nan"}
 
 OUTPUT_COLUMNS_19 = [
@@ -26,6 +29,19 @@ OUTPUT_COLUMNS_19 = [
     "support_calls_30d_imputed",
     "billing_mismatch",
     "signup_date_invalid",
+]
+
+TICKET_COLUMNS = [
+    "ticket_id",
+    "subscriber_id",
+    "created_at",
+    "category",
+    "channel",
+    "priority",
+    "city",
+    "agent_id",
+    "resolution_hours",
+    "text",
 ]
 
 
@@ -332,6 +348,89 @@ def clean_subscribers(
     return clean_out, rejected, stats
 
 
+def clean_tickets(
+    valid_ids: set[str],
+    output_path: str = "data/clean/tickets.csv",
+):
+    rows, _stats = fetch_all(MockTicketAPI(), sleep=lambda s: None)
+    df = pd.DataFrame(rows, columns=TICKET_COLUMNS)
+
+    rejected = []
+    if not df.empty:
+        keep_mask = []
+        for _, row in df.iterrows():
+            sub_id = (
+                ""
+                if pd.isna(row.get("subscriber_id"))
+                else str(row.get("subscriber_id")).strip()
+            )
+            ticket_id = (
+                ""
+                if pd.isna(row.get("ticket_id"))
+                else str(row.get("ticket_id")).strip()
+            )
+            if sub_id not in valid_ids:
+                rejected.append(
+                    {
+                        "entity": "ticket",
+                        "record_id": ticket_id,
+                        "reason": "orphan_subscriber",
+                    }
+                )
+                keep_mask.append(False)
+            else:
+                keep_mask.append(True)
+
+        df = df[pd.Series(keep_mask, index=df.index)].copy()
+
+        parsed_created = pd.to_datetime(df["created_at"], errors="coerce")
+        df["created_at"] = parsed_created.dt.strftime("%Y-%m-%dT%H:%M:%S").fillna("")
+
+        df = df.sort_values(by="ticket_id", kind="mergesort").reset_index(drop=True)
+
+    os.makedirs(os.path.dirname(output_path) or ".", exist_ok=True)
+    df.to_csv(output_path, index=False)
+    return df, rejected
+
+
+def clean_usage(
+    valid_ids: set[str],
+    input_path: str = "data/monthly_usage.csv",
+    output_path: str = "data/clean/monthly_usage.csv",
+):
+    df = pd.read_csv(input_path, dtype=str, keep_default_na=False)
+
+    for col in df.columns:
+        df[col] = df[col].map(_normalize_spaces)
+
+    rejected = []
+    keep_mask = []
+    for _, row in df.iterrows():
+        sub_id = (
+            ""
+            if pd.isna(row.get("subscriber_id"))
+            else str(row.get("subscriber_id")).strip()
+        )
+        month = "" if pd.isna(row.get("month")) else str(row.get("month")).strip()
+        if sub_id not in valid_ids:
+            rejected.append(
+                {
+                    "entity": "monthly_usage",
+                    "record_id": f"{sub_id}|{month}",
+                    "reason": "orphan_subscriber",
+                }
+            )
+            keep_mask.append(False)
+        else:
+            keep_mask.append(True)
+
+    clean_df = df[pd.Series(keep_mask, index=df.index)].copy().reset_index(drop=True)
+
+    os.makedirs(os.path.dirname(output_path) or ".", exist_ok=True)
+    clean_df.to_csv(output_path, index=False)
+    return clean_df, rejected
+
+
 if __name__ == "__main__":
     os.makedirs("outputs", exist_ok=True)
     raw_df = pd.read_csv("data/raw_subscribers.csv", dtype=str, keep_default_na=False)
@@ -347,3 +446,16 @@ if __name__ == "__main__":
     print("Unique cities:", int(clean_df["city"].nunique()))
     print("Contracts:", clean_df["contract"].value_counts(dropna=False).to_dict())
     print("Stats:", json.dumps(stats, indent=2))
+
+    valid_ids = set(clean_df["subscriber_id"].astype(str).str.strip())
+    clean_tickets_df, ticket_rejected = clean_tickets(valid_ids)
+    print(f"\nClean tickets: {len(clean_tickets_df)}, Rejected: {len(ticket_rejected)}")
+
+    clean_usage_df, usage_rejected = clean_usage(valid_ids)
+    print(f"Clean usage: {len(clean_usage_df)}, Rejected: {len(usage_rejected)}")
+
+    all_rejected = rejected_list + ticket_rejected + usage_rejected
+    rejected_df = pd.DataFrame(all_rejected, columns=["entity", "record_id", "reason"])
+    rejected_df.to_csv("outputs/rejected_rows.csv", index=False)
+    print(f"Total rejected: {len(rejected_df)}")
+    print("Empty resolution_hours:", int(clean_tickets_df["resolution_hours"].isna().sum()))
