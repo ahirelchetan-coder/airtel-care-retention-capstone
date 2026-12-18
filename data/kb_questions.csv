@@ -1,0 +1,41 @@
+question_id,question,gold_article_id
+Q01,Can I switch to a cheaper plan in the middle of the month?,K01
+Q02,When does an upgrade to a bigger plan start working?,K01
+Q03,Will my leftover data move to next month on a postpaid plan?,K02
+Q04,Do prepaid plans carry forward unused data?,K02
+Q05,My router is faulty after 40 days. How much will a replacement cost?,K03
+Q06,Is router replacement free in the first month?,K03
+Q07,How long does a refund of a double charge take?,K04
+Q08,"I was billed twice, how many days do I have to ask for the money back?",K04
+Q09,What are your customer support timings?,K05
+Q10,Who answers the app chat at night?,K05
+Q11,How early should I activate roaming before an international trip?,K06
+Q12,What is the starting price of a roaming pack for 10 days?,K06
+Q13,I lost my SIM. What does a replacement cost?,K07
+Q14,How quickly is a new SIM activated after verification?,K07
+Q15,Is there a penalty if I cancel a month to month fibre connection?,K08
+Q16,What is the early closure fee on a two year contract?,K08
+Q17,How many days of notice are needed to disconnect fibre?,K08
+Q18,How can I pay my bill automatically?,K09
+Q19,What happens when an autopay payment fails?,K09
+Q20,By when do I have to pay my bill and what is the late fee?,K10
+Q21,My internet was down for two days. Do I get any credit?,K11
+Q22,How many days does it take to port my number out?,K12
+Q23,I am shifting house within the same city. What will the connection move cost?,K13
+Q24,My fibre speed has been poor for three days. Will someone come to check?,K14
+Q25,Do I get a discount for adding another mobile connection?,K15
+Q26,I recharged but the plan is not active and money was debited. What now?,K16
+Q27,Which statement history can I see in the app?,K10
+Q28,Are outages caused by my own wiring eligible for credit?,K11
+Q29,Where do I get the porting code?,K12
+Q30,How are refunds to a wallet different in timing?,K04
+Q31,Do you offer a 5G satellite phone service?,
+Q32,What is the capital of France?,
+Q33,Can I get a free smartphone with my plan?,
+Q34,Which cricket streaming pack is cheapest this month?,
+Q35,How do I invest money in mutual funds?,
+Q36,Is there a student discount on fibre?,
+Q37,Tell me a joke about routers.,
+Q38,What is the weather in Delhi tomorrow?,
+Q39,Does the company pay a dividend?,
+Q40,Can I book a train ticket through the app?,

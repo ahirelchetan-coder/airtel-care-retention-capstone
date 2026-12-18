@@ -1,0 +1,9 @@
+plan_id,plan_name,line,monthly_price_inr,data_cap_gb
+P01,Mobile Prepaid 299,mobile,299,42
+P02,Mobile Prepaid 479,mobile,479,84
+P03,Mobile Postpaid 599,mobile,599,75
+P04,Mobile Postpaid 999,mobile,999,150
+P05,Fibre 499,broadband,499,300
+P06,Fibre 799,broadband,799,600
+P07,Fibre 1199,broadband,1199,1000
+P08,Legacy Fibre 399,broadband,399,150

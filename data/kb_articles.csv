@@ -1,0 +1,17 @@
+article_id,title,text
+K01,Changing your plan,"You can change your plan once per billing cycle from the app. A downgrade takes effect from the next billing cycle, while an upgrade takes effect immediately. Unused data from the old plan does not carry over."
+K02,Data rollover,Postpaid plans roll over up to 50 GB of unused data to the next cycle. Prepaid plans do not roll over data. Rolled over data is used first before the monthly allowance.
+K03,Router replacement,A faulty router is replaced free of charge within 30 days of installation. After 30 days the replacement fee is INR 800. A technician visit is booked from the app and happens within 48 hours.
+K04,Duplicate charge refund,A duplicate charge is refunded within 7 working days to the original payment method. Raise the request within 30 days of the charge. Refunds to wallets arrive in 2 working days.
+K05,Support hours,Customer support is available from 8 AM to 10 PM every day. The app chat stays open all day and is answered by an assistant outside support hours. Urgent network outages are handled round the clock.
+K06,International roaming,International roaming can be activated from the app up to 24 hours before travel. Packs start at INR 649 for 10 days. Roaming is not available on prepaid plans below INR 479.
+K07,SIM replacement,A lost or damaged SIM is replaced for INR 100 after identity verification. The new SIM is activated within 4 hours of verification. The old SIM stops working once the new SIM is active.
+K08,Cancellation and closure,"Fibre connections need a 30 day notice before disconnection. Month to month contracts can be cancelled without a penalty. One year and two year contracts carry an early closure fee of INR 1,500."
+K09,Autopay,Autopay can be enabled with a UPI mandate or a credit card. A failed autopay is retried after 2 days and again after 5 days. Customers on autopay receive a discount of INR 50 each month on fibre plans.
+K10,Billing cycle and late fee,The bill is generated on the first of every month and is due in 15 days. A late fee of INR 100 applies after the due date. The statement can be viewed in the app for the last 12 months.
+K11,Outage credit,"If the fibre connection is down for more than 24 hours, a credit of INR 40 per day of outage is added to the next bill. The credit is applied automatically. Outages caused inside the customer premises are not eligible."
+K12,Number porting,Port out requests are processed in 3 working days. Dues must be cleared before porting. A porting code is sent by SMS to the registered number.
+K13,Moving your connection,A fibre connection can be moved to a new address in the same city for INR 500. The shifting takes 5 working days. A new address proof is required.
+K14,Slow speed,"If the measured fibre speed stays below 80 percent of the plan speed for 3 consecutive days, a technician is assigned free of charge. Speed tests should be run on a wired connection."
+K15,Second connection discount,Adding a second mobile connection to a postpaid account gives a discount of INR 100 per month. The discount applies from the next bill.
+K16,Failed recharge,"If a recharge fails but the money is debited, the amount is reversed in 5 working days. The plan is activated immediately when the payment succeeds on retry."
