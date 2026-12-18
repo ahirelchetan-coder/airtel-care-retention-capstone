@@ -1,0 +1,17 @@
+{
+  "exact_duplicates_dropped": 30,
+  "stale_key_duplicates_dropped": 20,
+  "rejected_subscribers": 12,
+  "imputed_tenure_months": 96,
+  "imputed_monthly_charges_inr": 68,
+  "imputed_support_calls_30d": 25,
+  "billing_mismatch_flagged": 70,
+  "signup_date_invalid_flagged": 18,
+  "subscribers_out": 2388,
+  "tickets_out": 3568,
+  "usage_rows_out": 14328,
+  "rejected_tickets": 14,
+  "rejected_usage_rows": 72,
+  "sha256_run1": "45f820bf700b1b3e275ecadc8ef9cb3a7d402b99b164ec3e9ebd74bd51a7e7a5",
+  "sha256_run2": "45f820bf700b1b3e275ecadc8ef9cb3a7d402b99b164ec3e9ebd74bd51a7e7a5"
+}

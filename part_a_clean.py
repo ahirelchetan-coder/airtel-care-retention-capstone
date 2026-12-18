@@ -1,11 +1,15 @@
+from collections import Counter
+import hashlib
 import json
 import os
+import random
 import re
 import numpy as np
 import pandas as pd
 
 from mock_api import MockTicketAPI
 from part_a_ingest import fetch_all
+from schema_check import SCHEMA, validate_record
 
 MISSING_TOKENS = {"", "na", "null", "none", "nan"}
 
@@ -431,6 +435,140 @@ def clean_usage(
     return clean_df, rejected
 
 
+def sha256_file(path: str) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def write_validation_report(
+    raw_df: pd.DataFrame,
+    clean_df: pd.DataFrame,
+    output_path: str = "outputs/validation_report.csv",
+) -> pd.DataFrame:
+    raw_records = raw_df.astype(str).to_dict(orient="records")
+    raw_counts = Counter()
+    raw_rows_with_violation = 0
+    for rec in raw_records:
+        violations = validate_record(rec, SCHEMA)
+        if violations:
+            raw_rows_with_violation += 1
+        for field, rule in violations:
+            raw_counts[(field, rule)] += 1
+
+    clean_records = clean_df.astype(str).to_dict(orient="records")
+    clean_counts = Counter()
+    clean_rows_with_violation = 0
+    for rec in clean_records:
+        violations = validate_record(rec, SCHEMA)
+        if violations:
+            clean_rows_with_violation += 1
+        for field, rule in violations:
+            clean_counts[(field, rule)] += 1
+
+    rows = []
+    for (field, rule), count in sorted(raw_counts.items()):
+        rows.append(
+            {
+                "stage": "raw",
+                "field": field,
+                "rule": rule,
+                "violations": int(count),
+            }
+        )
+
+    rows.append(
+        {
+            "stage": "raw",
+            "field": "ALL",
+            "rule": "rows_with_any_violation",
+            "violations": int(raw_rows_with_violation),
+        }
+    )
+
+    for (field, rule), count in sorted(clean_counts.items()):
+        rows.append(
+            {
+                "stage": "clean",
+                "field": field,
+                "rule": rule,
+                "violations": int(count),
+            }
+        )
+
+    rows.append(
+        {
+            "stage": "clean",
+            "field": "ALL",
+            "rule": "rows_with_any_violation",
+            "violations": int(clean_rows_with_violation),
+        }
+    )
+
+    report_df = pd.DataFrame(rows, columns=["stage", "field", "rule", "violations"])
+    os.makedirs(os.path.dirname(output_path) or ".", exist_ok=True)
+    report_df.to_csv(output_path, index=False)
+    return report_df
+
+
+def run_imputation_experiment(
+    clean_df: pd.DataFrame,
+    output_path: str = "outputs/imputation_experiment.csv",
+    sample_size: int = 200,
+    seed: int = 7,
+) -> pd.DataFrame:
+    eligible = (
+        clean_df[~clean_df["monthly_charges_inr_imputed"].astype(bool)]
+        .sort_values(by="subscriber_id", kind="mergesort")
+        .reset_index(drop=True)
+    )
+
+    n = len(eligible)
+    k = min(sample_size, n)
+    rng = random.Random(seed)
+    holdout_idx = set(rng.sample(range(n), k))
+
+    holdout_mask = eligible.index.isin(holdout_idx)
+    train_df = eligible[~holdout_mask]
+    test_df = eligible[holdout_mask]
+
+    actual = test_df["monthly_charges_inr"].astype(float)
+
+    global_mean_val = float(train_df["monthly_charges_inr"].astype(float).mean())
+    global_median_val = float(train_df["monthly_charges_inr"].astype(float).median())
+    plan_medians = (
+        train_df.groupby("plan_id")["monthly_charges_inr"]
+        .median()
+        .to_dict()
+    )
+
+    global_mean_pred = pd.Series(global_mean_val, index=test_df.index)
+    global_median_pred = pd.Series(global_median_val, index=test_df.index)
+    plan_median_pred = test_df["plan_id"].map(plan_medians).fillna(global_median_val)
+
+    results = [
+        {
+            "strategy": "global_mean",
+            "mae_inr": float((actual - global_mean_pred).abs().mean()),
+        },
+        {
+            "strategy": "global_median",
+            "mae_inr": float((actual - global_median_pred).abs().mean()),
+        },
+        {
+            "strategy": "plan_median",
+            "mae_inr": float((actual - plan_median_pred).abs().mean()),
+        },
+    ]
+
+    exp_df = pd.DataFrame(results, columns=["strategy", "mae_inr"])
+    os.makedirs(os.path.dirname(output_path) or ".", exist_ok=True)
+    exp_df.to_csv(output_path, index=False)
+    return exp_df
+
+
 if __name__ == "__main__":
     os.makedirs("outputs", exist_ok=True)
     raw_df = pd.read_csv("data/raw_subscribers.csv", dtype=str, keep_default_na=False)
@@ -439,23 +577,52 @@ if __name__ == "__main__":
     checks = audit_subscribers(raw_df, plans_df)
     print(pd.DataFrame(checks, columns=["check", "value"]).to_string(index=False))
 
-    clean_df, rejected_list, stats = clean_subscribers(raw_df, plans_df=plans_df)
-    print(f"\nClean rows: {len(clean_df)}, Rejected: {len(rejected_list)}")
-    print("Churned sum:", int(clean_df["churned"].sum()))
-    print("Autopay Yes:", int((clean_df["autopay"] == "Yes").sum()))
-    print("Unique cities:", int(clean_df["city"].nunique()))
-    print("Contracts:", clean_df["contract"].value_counts(dropna=False).to_dict())
-    print("Stats:", json.dumps(stats, indent=2))
+    clean_path = "data/clean/subscribers.csv"
+
+    # Run 1
+    clean_df, rejected_list, stats = clean_subscribers(
+        raw_df, plans_df=plans_df, output_path=clean_path
+    )
+    sha256_run1 = sha256_file(clean_path)
+
+    # Run 2 (repeatability check)
+    clean_df_2, _, _ = clean_subscribers(
+        raw_df, plans_df=plans_df, output_path=clean_path
+    )
+    sha256_run2 = sha256_file(clean_path)
+    assert sha256_run1 == sha256_run2, "Subscribers cleaning is not repeatable!"
 
     valid_ids = set(clean_df["subscriber_id"].astype(str).str.strip())
     clean_tickets_df, ticket_rejected = clean_tickets(valid_ids)
-    print(f"\nClean tickets: {len(clean_tickets_df)}, Rejected: {len(ticket_rejected)}")
-
     clean_usage_df, usage_rejected = clean_usage(valid_ids)
-    print(f"Clean usage: {len(clean_usage_df)}, Rejected: {len(usage_rejected)}")
 
     all_rejected = rejected_list + ticket_rejected + usage_rejected
     rejected_df = pd.DataFrame(all_rejected, columns=["entity", "record_id", "reason"])
     rejected_df.to_csv("outputs/rejected_rows.csv", index=False)
-    print(f"Total rejected: {len(rejected_df)}")
-    print("Empty resolution_hours:", int(clean_tickets_df["resolution_hours"].isna().sum()))
+
+    validation_df = write_validation_report(raw_df, clean_df)
+    experiment_df = run_imputation_experiment(clean_df)
+
+    clean_log = {
+        "exact_duplicates_dropped": stats["exact_duplicates_dropped"],
+        "stale_key_duplicates_dropped": stats["stale_key_duplicates_dropped"],
+        "rejected_subscribers": stats["rejected_subscribers"],
+        "imputed_tenure_months": stats["imputed_tenure_months"],
+        "imputed_monthly_charges_inr": stats["imputed_monthly_charges_inr"],
+        "imputed_support_calls_30d": stats["imputed_support_calls_30d"],
+        "billing_mismatch_flagged": stats["billing_mismatch_flagged"],
+        "signup_date_invalid_flagged": stats["signup_date_invalid_flagged"],
+        "subscribers_out": int(len(clean_df)),
+        "tickets_out": int(len(clean_tickets_df)),
+        "usage_rows_out": int(len(clean_usage_df)),
+        "rejected_tickets": int(len(ticket_rejected)),
+        "rejected_usage_rows": int(len(usage_rejected)),
+        "sha256_run1": sha256_run1,
+        "sha256_run2": sha256_run2,
+    }
+
+    with open("outputs/clean_log.json", "w", encoding="utf-8") as f:
+        json.dump(clean_log, f, indent=2)
+
+    print(json.dumps(clean_log, indent=2))
+    print("\nImputation Experiment:\n", experiment_df.to_string(index=False))
